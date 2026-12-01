@@ -91,15 +91,16 @@ body { margin: 0; min-height: 100vh; color: var(--foam); font: 500 15px/1.6 var(
     radial-gradient(120% 60% at 50% 0%, var(--sea-2) 0%, transparent 70%),
     linear-gradient(180deg, var(--sea-1) 0%, var(--sea-0) 100%);
   background-attachment: fixed; background-color: var(--sea-0); }
-.wrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 12px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
 /* タイトル */
-.brand { display: flex; align-items: center; gap: 14px; padding-top: 4px; }
+.brand { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.brand .logo { display: flex; align-items: center; gap: 10px; }
 .brand svg { flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
-h1 { margin: 0; font: 900 40px/1 "Cinzel", var(--serif); letter-spacing: .14em;
+h1 { margin: 0; font: 900 30px/1 "Cinzel", var(--serif); letter-spacing: .14em;
   background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.brand p { margin: 4px 0 0; font: 600 13px var(--serif); color: #a9bccd; letter-spacing: .25em; }
-.rope { height: 6px; border-radius: 3px; opacity: .7;
+.brand p { margin: 3px 0 0; font: 600 11px var(--serif); color: #a9bccd; letter-spacing: .2em; }
+.rope { height: 4px; border-radius: 2px; opacity: .6;
   background: repeating-linear-gradient(-45deg, var(--brass) 0 5px, var(--brass-lo) 5px 10px); }
 
 /* 紙のパネル（航海日誌） */
@@ -121,42 +122,70 @@ h1 { margin: 0; font: 900 40px/1 "Cinzel", var(--serif); letter-spacing: .14em;
 .btn.big { font-size: 18px; padding: 13px 34px; }
 input[type=text] { font: 700 16px var(--sans); border: 1.5px solid #cbbd9c; border-radius: 10px; padding: 10px 12px; background: #fffdf7; color: var(--ink); min-width: 0; }
 input[type=text]:focus { outline: 2px solid var(--brass); outline-offset: 1px; border-color: var(--brass); }
+.lobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .row input[type=text] { flex: 1 1 160px; }
 .error { background: #fbe3df; color: #7a1d16; border-left: 4px solid var(--red); border-radius: 8px; padding: 10px 14px; font-weight: 700; margin: 0; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 
 /* 招待リンク */
-.share { background: rgba(7,26,46,.55); border: 1px solid rgba(201,162,74,.45); border-radius: 14px; padding: 12px 14px; }
-.share b { font: 800 14px var(--serif); color: var(--brass-hi); letter-spacing: .1em; }
-.share input[type=text] { flex: 1 1 240px; font-size: 13px; background: rgba(255,255,255,.08); color: var(--foam); border-color: rgba(255,255,255,.18); }
-.share .btn.ghost { color: var(--brass-hi); border-color: var(--brass); }
-.share .btn.ghost:hover { background: rgba(201,162,74,.12); }
-.warn { margin: 10px 0 0; font-size: 13px; color: #f6e2a8; }
+.share { flex: 1 1 380px; display: flex; align-items: center; gap: 8px; min-width: 0; background: rgba(7,26,46,.55);
+  border: 1px solid rgba(201,162,74,.45); border-radius: 999px; padding: 4px 4px 4px 14px; }
+.share b { font: 800 13px var(--serif); color: var(--brass-hi); letter-spacing: .08em; white-space: nowrap; }
+.share input[type=text] { flex: 1; min-width: 0; font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--foam); border-color: rgba(255,255,255,.15); }
+.share .btn, .rules-head .btn { padding: 6px 14px; font-size: 13px; box-shadow: none; color: var(--brass-hi); border-color: var(--brass); white-space: nowrap; }
+.share .btn:hover, .rules-head .btn:hover { background: rgba(201,162,74,.14); }
+.warn { margin: -4px 0 0; font-size: 12px; color: #f6e2a8; }
 .warn code { background: rgba(255,255,255,.1); padding: 1px 5px; border-radius: 4px; }
 
 /* プレイヤー */
-#app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.game.has-sheet { grid-template-columns: minmax(0, 1fr) minmax(330px, 440px); }
+.game .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tabs { display: none; }
+@media (max-width: 860px) {
+  .game.has-sheet { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(7,26,46,.6); border: 1px solid rgba(201,162,74,.4); }
+  .tabs button { flex: 1; border: 0; border-radius: 999px; padding: 7px; font: 700 14px var(--sans); color: #a9bccd; background: transparent; cursor: pointer; }
+  .tabs button.on { background: var(--brass); color: #2a1d05; }
+  .tabs .badge { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 99px; background: var(--teal); color: #fff; font-size: 11px; }
+  .game[data-view=dice] .side { display: none; }
+  .game[data-view=sheet] .main { display: none; }   /* 合計点は点数表にもある */
+}
+@media (max-width: 560px) {
+  .share input[type=text] { display: none; }
+  .share { flex-basis: 100%; justify-content: space-between; }
+  .players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pl { padding: 4px 10px 4px 14px; }
+  .pl .n { font-size: 13px; }
+  .pl .t { font-size: 18px; }
+  .pl.now::after { top: 5px; }
+  .brand .logo { flex: 1; }
+  .share { order: 3; padding-left: 12px; }
+  .warn { font-size: 11px; }
+  .log li:not(:last-child) { display: none; }   /* スマホは最新の1行だけ */
+  .logbox { padding: 6px 12px; }
+}
 .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.pl { position: relative; border-radius: 12px; padding: 10px 14px 10px 18px; overflow: hidden;
+.pl { position: relative; border-radius: 12px; padding: 6px 12px 6px 16px; overflow: hidden;
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
 .pl::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--c); }
 .pl .n { font-weight: 700; display: flex; gap: 6px; align-items: center; overflow: hidden; white-space: nowrap; color: #fff; padding-right: 40px; }
-.pl .t { font: 700 30px/1.1 "Cinzel", var(--serif); color: var(--brass-hi); }
+.pl .t { font: 700 24px/1.1 "Cinzel", var(--serif); color: var(--brass-hi); }
 .pl .t small { font: 500 12px var(--sans); color: #a9bccd; margin-left: 2px; }
 .pl.now { border-color: var(--brass); background: rgba(201,162,74,.14); box-shadow: 0 0 0 1px var(--brass), 0 0 24px rgba(240,214,140,.25); }
 .pl.now::after { content: "手番"; position: absolute; top: 8px; right: 10px; background: var(--brass); color: #2a1d05; font-size: 11px; font-weight: 700; padding: 1px 9px; border-radius: 99px; }
 .tag { font-size: 10px; font-weight: 700; color: #a9bccd; border: 1px solid rgba(169,188,205,.5); border-radius: 99px; padding: 0 6px; letter-spacing: .05em; }
 
 /* サイコロのトレイ（チーク材の枠＋フェルト） */
-.board { display: grid; gap: 14px; justify-items: center; text-align: center; color: var(--foam); border-radius: 22px; padding: 20px 18px 24px;
+.board { display: grid; gap: 10px; justify-items: center; text-align: center; color: var(--foam); border-radius: 22px; padding: 16px 18px 18px;
   background: radial-gradient(120% 90% at 50% 30%, #156063 0%, var(--felt) 45%, var(--felt-lo) 100%);
   box-shadow: inset 0 6px 24px rgba(0,0,0,.55), 0 0 0 8px var(--teak-lo), 0 0 0 9px #3a1f0e, 0 0 0 10px var(--teak-hi), 0 18px 34px rgba(0,0,0,.5);
   margin: 10px; }
 .turn-msg { margin: 0; font: 800 18px var(--serif); letter-spacing: .05em; color: #fff; }
 .turn-msg .round { display: block; font: 700 12px "Cinzel", var(--serif); color: var(--brass-hi); letter-spacing: .3em; margin-bottom: 2px; }
 .board .muted { color: #9cc2c0; }
-.dice { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; padding: 8px 0 18px; }
+.dice { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; padding: 6px 0 18px; }
 .die { width: 68px; height: 68px; border: 0; border-radius: 16px; padding: 10px; position: relative; cursor: default;
   display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   background: radial-gradient(90% 90% at 30% 25%, #fffef9 0%, #f4ecd8 60%, #e2d5b5 100%);
@@ -180,49 +209,57 @@ input[type=text]:focus { outline: 2px solid var(--brass); outline-offset: 1px; b
 
 /* 点数表（スコアカード） */
 .sheet-wrap { overflow-x: auto; padding: 0; }
-table.sheet { border-collapse: collapse; width: 100%; min-width: 380px; font-size: 14px; }
-.sheet th, .sheet td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: center; }
-.sheet th:first-child, .sheet td:first-child { text-align: left; padding-left: 16px; }
+table.sheet { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; }   /* 名前が長くても列幅は均等 */
+.sheet col.c0 { width: 112px; }
+.sheet th, .sheet td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: center; height: 29px; }
+.sheet th:first-child, .sheet td:first-child { text-align: left; padding-left: 14px; }
 .sheet thead th { background: var(--ink); color: var(--ivory); font: 700 13px var(--sans); white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis;
-  border-bottom: 3px solid var(--brass); padding-top: 10px; padding-bottom: 10px; }
+  border-bottom: 3px solid var(--brass); padding-top: 8px; padding-bottom: 8px; }
 .sheet thead th:first-child { font: 700 12px "Cinzel", serif; letter-spacing: .25em; color: var(--brass-hi); }
 .sheet thead th .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
-.sheet .cat b { display: block; font: 800 14px var(--serif); }
-.sheet .cat small { color: var(--muted); font-size: 11px; }
+.sheet .cat { font: 800 13px var(--serif); cursor: help; white-space: nowrap; }
 .sheet td { font-weight: 700; font-variant-numeric: tabular-nums; }
-.sheet tr.sum td { background: var(--ivory-2); font-size: 13px; color: #4a5668; }
+.sheet tr.sum td { background: var(--ivory-2); font-size: 12px; color: #4a5668; height: 25px; }
 .sheet tr.sum + tr:not(.sum) td { border-top: 2px solid var(--ink); }
-.sheet tr.total td { font: 900 20px "Cinzel", var(--serif); border-top: 3px double var(--ink); border-bottom: 0; padding: 10px 8px; }
-.sheet tr.total td:first-child { font: 800 15px var(--serif); padding-left: 16px; }
+.sheet tr.total td { font: 900 18px "Cinzel", var(--serif); border-top: 3px double var(--ink); border-bottom: 0; padding: 6px; }
+.sheet tr.total td:first-child { font: 800 14px var(--serif); padding-left: 14px; }
 .sheet td.mine { background: rgba(201,162,74,.10); }
-.pick { border: 1.5px dashed #b9ab8b; border-radius: 8px; background: transparent; font: 700 14px var(--sans); padding: 3px 10px;
+.pick { border: 1.5px dashed #b9ab8b; border-radius: 8px; background: transparent; font: 700 13px var(--sans); padding: 1px 10px;
   cursor: pointer; color: #9a8f78; min-width: 46px; transition: all .1s; }
 .pick.good { border: 1.5px solid var(--teal); background: var(--teal); color: #fff; box-shadow: 0 2px 0 #145c50; }
 .pick:hover { border-style: solid; border-color: var(--brass-lo); background: var(--brass-hi); color: #2a1d05; }
 
-.log { margin: 0; padding-left: 20px; font-size: 13px; color: #4a5668; }
+.logbox { padding: 10px 14px; }
+.log { margin: 0; padding-left: 20px; font-size: 12px; line-height: 1.55; color: #4a5668; }
 .log li::marker { color: var(--brass); }
 .log li:last-child { font-weight: 700; color: var(--ink); }
 .result { text-align: center; background: linear-gradient(180deg, #fff7dc, #f3dfa2); border-color: var(--brass); }
-.result .big { font: 800 26px/1.3 var(--serif); }
-.rules { font-size: 14px; background: rgba(7,26,46,.55); color: #c9d6e2; border: 1px solid rgba(255,255,255,.12); box-shadow: none; }
-.rules summary { font: 800 15px var(--serif); cursor: pointer; color: var(--brass-hi); letter-spacing: .1em; }
+.result { padding: 12px 16px; }
+.result .big { font: 800 24px/1.3 var(--serif); }
+dialog.rules { width: min(1040px, calc(100% - 24px)); max-height: calc(100vh - 24px); padding: 0; font-size: 13px; color: #c9d6e2;
+  background: linear-gradient(180deg, #0f2c47, #0a1f33); border: 1px solid rgba(201,162,74,.55); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+dialog.rules::backdrop { background: rgba(3,10,20,.72); }
+.rules-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 18px; background: #0f2c47; border-bottom: 1px solid rgba(201,162,74,.3); }
+.rules-head b { font: 800 16px var(--serif); color: var(--brass-hi); letter-spacing: .1em; }
+.rules-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 26px; padding: 0 18px 16px; }
+@media (max-width: 760px) { .rules-body { grid-template-columns: minmax(0, 1fr); } }
 .rules b { color: #fff; }
 .rules em { font: 700 11px "Cinzel", serif; font-style: normal; letter-spacing: .15em; background: var(--brass); color: #2a1d05; border-radius: 4px; padding: 0 5px; }
-.rules h3 { margin: 18px 0 8px; font: 800 15px var(--serif); color: var(--brass-hi); display: flex; align-items: center; gap: 8px; }
+.rules h3 { margin: 14px 0 6px; font: 800 15px var(--serif); color: var(--brass-hi); display: flex; align-items: center; gap: 8px; }
 .rules h3::after { content: ""; flex: 1; height: 1px; background: rgba(201,162,74,.35); }
 .rules .goal { margin: 0; }
-.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 8px; }
-.steps li { counter-increment: step; position: relative; padding: 8px 12px 8px 46px; background: rgba(255,255,255,.05); border-radius: 10px; }
-.steps li::before { content: counter(step); position: absolute; left: 10px; top: 9px; width: 26px; height: 26px; border-radius: 50%;
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steps li { counter-increment: step; position: relative; padding: 6px 10px 6px 44px; background: rgba(255,255,255,.05); border-radius: 10px; }
+.steps li::before { content: counter(step); position: absolute; left: 10px; top: 7px; width: 26px; height: 26px; border-radius: 50%;
   background: var(--brass); color: #2a1d05; font: 900 14px/26px "Cinzel", serif; text-align: center; }
 .steps b { display: block; }
-.steps span { color: #a9bccd; font-size: 13px; }
-.note { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(240,214,140,.12); color: #f6e2a8; font-size: 13px; }
-.ex-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-.ex { background: rgba(255,255,255,.05); border-radius: 10px; padding: 8px 12px; }
+.steps span { color: #a9bccd; font-size: 12px; }
+.note { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: rgba(240,214,140,.12); color: #f6e2a8; font-size: 13px; }
+.ex-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; }
+.ex { background: rgba(255,255,255,.05); border-radius: 10px; padding: 6px 10px; }
 .ex-name { font: 800 15px var(--serif); color: #fff; }
-.ex-how { font-size: 12px; color: #a9bccd; margin-bottom: 6px; }
+.ex-how { font-size: 11px; color: #a9bccd; margin-bottom: 4px; }
 .ex-dice { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ex-pt { margin-left: 6px; font-weight: 700; color: var(--brass-hi); white-space: nowrap; }
 .mini { width: 26px; height: 26px; border-radius: 6px; padding: 4px; display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
@@ -230,20 +267,21 @@ table.sheet { border-collapse: collapse; width: 100%; min-width: 380px; font-siz
 .mini.dim { opacity: .35; }
 .mini span { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); place-self: center; }
 .mini.f1 span { width: 7px; height: 7px; background: var(--red); }
-.tips { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tips { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .tips li::marker { color: var(--brass); }
-.help { margin-left: auto; align-self: center; color: var(--brass-hi); border: 1px solid var(--brass); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.help { margin-left: auto; align-self: center; background: transparent; cursor: pointer; font-family: var(--sans); color: var(--brass-hi); border: 1px solid var(--brass); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .help:hover { background: rgba(201,162,74,.12); }
 
-/* 開発者モードのパネル（下までスクロールしたとき、点数表などに重ならないよう余白をとる） */
-body:has(.dev) .wrap { padding-bottom: 380px; }
-.dev { position: fixed; right: 12px; bottom: 12px; z-index: 20; width: 250px; max-width: calc(100% - 24px); padding: 10px 12px;
+/* 開発者モードのパネル */
+.dev { padding: 10px 12px;
   background: rgba(10,14,22,.94); color: #d6f5e3; border: 1px solid #3ddc84; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
-  font: 500 12px/1.5 ui-monospace, Consolas, monospace; display: grid; gap: 8px; }
+  font: 500 12px/1.5 ui-monospace, Consolas, monospace; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.dev-head, .dev-hint { grid-column: 1 / -1; }
+@media (max-width: 560px) { .dev { grid-template-columns: 1fr; } }
 .dev-head { display: flex; justify-content: space-between; align-items: center; }
 .dev-head b { color: #3ddc84; letter-spacing: .15em; }
 .dev-hint { margin: 0; color: #7fa891; font-size: 11px; }
-.dev-sec { display: grid; gap: 5px; border-top: 1px dashed #2c4a3a; padding-top: 7px; }
+.dev-sec { display: grid; gap: 5px; align-content: start; border-top: 1px dashed #2c4a3a; padding-top: 7px; }
 .dev-sec > span { color: #3ddc84; font-weight: 700; }
 .dev-sec small { color: #7fa891; font-size: 11px; }
 .dev-dice { display: flex; gap: 4px; }
@@ -254,33 +292,49 @@ body:has(.dev) .wrap { padding-bottom: 380px; }
 .dev-btn { font: 700 12px ui-monospace, Consolas, monospace; background: #3ddc84; color: #0a0e16; border: 0; border-radius: 6px; padding: 6px; cursor: pointer; }
 .dev-btn:disabled { background: #2c3a33; color: #6b7d73; cursor: default; }
 @media (max-width: 480px) {
-  h1 { font-size: 32px; }
+  h1 { font-size: 26px; }
+  .brand p { display: none; }
   .die { width: 52px; height: 52px; border-radius: 12px; padding: 7px; }
   .die span { width: 9px; height: 9px; }
   .die.f1 span { width: 13px; height: 13px; }
   .dice { gap: 8px; }
   .board { padding: 16px 10px 20px; }
-  table.sheet { min-width: 0; }
-  .sheet .cat small { display: none; }   /* 説明はルール欄にある */
   .sheet th, .sheet td { padding: 6px 4px; }
+}
+@media (max-width: 860px) {
+  .sheet th, .sheet td { height: 25px; padding-top: 2px; padding-bottom: 2px; }
+  .pick { line-height: 1.3; }
+  .dev-hint, .dev-sec small { display: none; }   /* スマホでは説明を省いて1画面に収める */
+  .sheet col.c0 { width: 96px; }
+  .sheet thead th { font-size: 11px; padding-left: 3px; padding-right: 3px; }
+  .sheet thead th .dot { display: block; margin: 0 auto 2px; }
 }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="brand">
-    <svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="31" fill="#0c2a47" stroke="#c9a24a" stroke-width="2"/>
-      <path d="M33 10 L33 42 L50 42 Z" fill="#fbf6ea"/>
-      <path d="M30 16 L30 42 L16 42 Z" fill="#e8dcc0"/>
-      <path d="M12 45 H52 L46 52 H18 Z" fill="#c9a24a"/>
-      <path d="M8 56 Q16 52 24 56 T40 56 T56 56" fill="none" stroke="#5fa8c8" stroke-width="2" stroke-linecap="round"/>
-    </svg>
-    <div>
-      <h1>YACHT</h1>
-      <p>サイコロ5つで役をつくる対戦ゲーム</p>
+    <div class="logo">
+      <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="#0c2a47" stroke="#c9a24a" stroke-width="2"/>
+        <path d="M33 10 L33 42 L50 42 Z" fill="#fbf6ea"/>
+        <path d="M30 16 L30 42 L16 42 Z" fill="#e8dcc0"/>
+        <path d="M12 45 H52 L46 52 H18 Z" fill="#c9a24a"/>
+        <path d="M8 56 Q16 52 24 56 T40 56 T56 56" fill="none" stroke="#5fa8c8" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>YACHT</h1>
+        <p>サイコロ5つで役をつくる対戦ゲーム</p>
+      </div>
     </div>
-    <a class="help" href="#rules" onclick="document.getElementById('rules').open = true">？ ルール</a>
+<?php if ($room !== ''): ?>
+    <div class="share">
+      <b>招待 <?= h($room) ?></b>
+      <input type="text" id="share" readonly aria-label="招待リンク">
+      <button class="btn ghost" id="copy" type="button">リンクをコピー</button>
+    </div>
+<?php endif; ?>
+    <button class="help" type="button" onclick="document.getElementById('rules').showModal()">？ ルール</button>
   </header>
   <div class="rope" aria-hidden="true"></div>
 <?php if ($error !== ''): ?>
@@ -288,6 +342,7 @@ body:has(.dev) .wrap { padding-bottom: 380px; }
 <?php endif; ?>
 
 <?php if ($room === ''): ?>
+  <div class="lobby">
   <form class="card" method="post">
     <h2>部屋を作る</h2>
     <p class="muted" style="margin:0 0 10px">部屋を作ると対戦用のリンクができます。そのリンクを相手に送れば一緒に遊べます（2〜4人）。</p>
@@ -303,22 +358,18 @@ body:has(.dev) .wrap { padding-bottom: 380px; }
       <input type="text" name="code" maxlength="6" placeholder="例：K7QH2M" style="text-transform:uppercase" required>
       <button class="btn ghost">入る</button>
     </div>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">遊び方は右上の <b>？ ルール</b> からいつでも見られます。</p>
   </form>
-<?php else: ?>
-  <div class="card share">
-    <div class="row">
-      <b>招待リンク ・ <?= h($room) ?></b>
-      <input type="text" id="share" readonly>
-      <button class="btn ghost" id="copy" type="button">リンクをコピー</button>
-    </div>
-    <p class="warn" id="localWarn" hidden>今のURLは <b>localhost</b> です。他の人には、この部分をこのPCのIPアドレス（PowerShell で <code>ipconfig</code> → IPv4 アドレス）に変えて送ってください。</p>
   </div>
+<?php else: ?>
+  <p class="warn" id="localWarn" hidden>今のURLは <b>localhost</b> です。他の人には、この部分をこのPCのIPアドレス（PowerShell で <code>ipconfig</code> → IPv4 アドレス）に変えて送ってください。</p>
   <div id="app"><p class="card muted">読み込み中…</p></div>
 <?php endif; ?>
 
-  <details class="card rules" id="rules"<?= $room === '' ? ' open' : '' ?>>
-    <summary>ルール・役の一覧</summary>
-
+  <dialog class="rules" id="rules">
+    <div class="rules-head"><b>ルール・役の一覧</b><button class="btn ghost" type="button" onclick="this.closest('dialog').close()">閉じる ✕</button></div>
+    <div class="rules-body">
+    <div>
     <h3>ゴール</h3>
     <p class="goal">サイコロ5つで「役」をつくり、<b>12個の役のマスを全部うめたとき、合計点が一番高い人の勝ち</b>です。全員が1マスずつうめて1ラウンド、全12ラウンドです。</p>
 
@@ -330,6 +381,15 @@ body:has(.dev) .wrap { padding-bottom: 380px; }
     </ol>
     <p class="note">⚠ 毎回どこか1マスに必ず記入します。どの役にも合わないときは、<b>どこかに0点を書く</b>ことになります（緑色の数字＝点が入る役）。</p>
 
+
+    <h3>ボーナスとコツ</h3>
+    <ul class="tips">
+      <li><b>ボーナス +<?= YACHT_BONUS ?>点</b>：「1の目」〜「6の目」の合計が <?= YACHT_BONUS_LINE ?>点以上になるともらえます。各目を<b>3つずつ</b>そろえるとちょうど63点です。</li>
+      <li>ヨット（50点）やB.ストレート（30点）は点が大きいので、狙えそうなら振り直しで粘る価値があります。</li>
+      <li>何もそろわなかったときは「チョイス」か「1の目」に書くと、損が少なくすみます。</li>
+    </ul>
+    </div>
+    <div>
     <h3>役の一覧</h3>
     <div class="ex-list">
 <?php foreach (YACHT_EXAMPLES as [$name, $how, $dice, $point]): ?>
@@ -340,15 +400,14 @@ body:has(.dev) .wrap { padding-bottom: 380px; }
       </div>
 <?php endforeach; ?>
     </div>
-
-    <h3>ボーナスとコツ</h3>
-    <ul class="tips">
-      <li><b>ボーナス +<?= YACHT_BONUS ?>点</b>：「1の目」〜「6の目」の合計が <?= YACHT_BONUS_LINE ?>点以上になるともらえます。各目を<b>3つずつ</b>そろえるとちょうど63点です。</li>
-      <li>ヨット（50点）やB.ストレート（30点）は点が大きいので、狙えそうなら振り直しで粘る価値があります。</li>
-      <li>何もそろわなかったときは「チョイス」か「1の目」に書くと、損が少なくすみます。</li>
-    </ul>
-  </details>
+    </div>
+    </div>
+  </dialog>
 </div>
+<script>
+// ルールの外側（暗い部分）をクリックしても閉じる
+document.getElementById('rules').addEventListener('click', (e) => { if (e.target.id === 'rules') e.target.close(); });
+</script>
 
 <?php if ($room !== ''): ?>
 <script>
@@ -367,6 +426,7 @@ let room = null;
 let held = [false, false, false, false, false];   // 自分の番でのキープ（振るときに送る）
 let rolling = false;
 let busy = false;
+let view = 'dice';   // スマホで表示中のタブ（dice / sheet）
 
 // ---------- 共有リンク ----------
 const shareUrl = location.origin + location.pathname + '?room=' + ROOM;
@@ -424,6 +484,8 @@ function apply(next) {
   if (!prev || next.rolls !== prev.rolls || next.turn !== prev.turn || next.status !== prev.status) {
     held = next.held.slice();
   }
+  // 手番が変わったらサイコロのタブへ、終わったら点数表のタブへ
+  if (prev && (next.turn !== prev.turn || next.status !== prev.status)) view = next.status === 'finished' ? 'sheet' : 'dice';
   room = next;
   render();
 }
@@ -463,7 +525,14 @@ function dieHtml(value, i, opts) {
 function render() {
   const r = room;
   const myTurn = r.status === 'playing' && r.controls.includes(r.turn);   // 自分か、開発者モードのダミーの番
-  let html = '';
+  const hasSheet = r.status !== 'waiting';
+  const canScore = myTurn && r.rolls > 0;
+  let html = `<div class="game${hasSheet ? ' has-sheet' : ''}" data-view="${view}">`;
+  if (hasSheet) {
+    html += `<div class="tabs"><button type="button" data-view="dice" class="${view === 'dice' ? 'on' : ''}">サイコロ</button>
+      <button type="button" data-view="sheet" class="${view === 'sheet' ? 'on' : ''}">点数表${canScore ? '<span class="badge">記入</span>' : ''}</button></div>`;
+  }
+  html += '<div class="main">';
 
   // プレイヤー一覧
   html += '<div class="players">';
@@ -515,18 +584,22 @@ function render() {
     html += '<div class="rolls-left">ROLLS ' + Array.from({length: MAX_ROLLS}, (_, k) => `<i class="${k < left ? 'on' : ''}"></i>`).join('') + '</div>';
     if (myTurn) {
       html += `<button class="btn big" data-act="roll" ${left === 0 ? 'disabled' : ''}>${r.rolls === 0 ? 'サイコロを振る' : left > 0 ? `振り直す（あと${left}回）` : '役を選んでください'}</button>`;
-      if (r.rolls > 0) html += '<p class="muted" style="margin:0;font-size:13px">サイコロをクリックでキープ ／ 点数表の数字をクリックで記入</p>';
+      html += `<p class="muted" style="margin:0;font-size:12px">${r.rolls === 0 ? '振ったあと、サイコロをクリックでキープできます' : 'サイコロをクリックでキープ ／ 点数表の数字をクリックで記入'}</p>`;
     }
     html += '</div>';
   }
 
+  html += '<div class="card logbox"><ol class="log">' + r.log.slice(-3).map(l => `<li>${esc(l)}</li>`).join('') + '</ol></div>';
+  if (r.dev) html += devPanel(r, myTurn);
+  html += '</div>';
+
   // 点数表
-  if (r.status !== 'waiting') {
-    html += '<div class="card sheet-wrap"><table class="sheet"><thead><tr><th>SCORE</th>';
-    r.players.forEach((p, i) => html += `<th><span class="dot" style="background:var(--p${i})"></span>${esc(p.name)}</th>`);
+  if (hasSheet) {
+    html += '<div class="side card sheet-wrap"><table class="sheet"><colgroup><col class="c0"></colgroup><thead><tr><th>SCORE</th>';
+    r.players.forEach((p, i) => html += `<th title="${esc(p.name)}"><span class="dot" style="background:var(--p${i})"></span>${esc(p.name)}</th>`);
     html += '</tr></thead><tbody>';
     const row = cat => {
-      let tr = `<tr><td class="cat"><b>${esc(CATS[cat][0])}</b><small>${esc(CATS[cat][1])}</small></td>`;
+      let tr = `<tr><td class="cat" title="${esc(CATS[cat][1])}">${esc(CATS[cat][0])}</td>`;
       r.players.forEach((p, i) => {
         const v = p.scores[cat];
         const mine = i === r.me;
@@ -540,15 +613,14 @@ function render() {
       return tr + '</tr>';
     };
     UPPER.forEach(c => html += row(c));
-    html += '<tr class="sum"><td>小計（' + BONUS_LINE + '点でボーナス）</td>' + r.players.map(p => `<td>${p.upper}</td>`).join('') + '</tr>';
+    html += '<tr class="sum"><td title="1〜6の目の合計が' + BONUS_LINE + '点以上でボーナス">小計 <small>/ ' + BONUS_LINE + '</small></td>' + r.players.map(p => `<td>${p.upper}</td>`).join('') + '</tr>';
     html += '<tr class="sum"><td>ボーナス</td>' + r.players.map(p => `<td>${p.bonus ? '+' + p.bonus : '-'}</td>`).join('') + '</tr>';
     Object.keys(CATS).filter(c => !UPPER.includes(c)).forEach(c => html += row(c));
     html += '<tr class="total"><td>合計</td>' + r.players.map(p => `<td>${p.total}</td>`).join('') + '</tr>';
     html += '</tbody></table></div>';
   }
 
-  html += '<div class="card"><ol class="log">' + r.log.map(l => `<li>${esc(l)}</li>`).join('') + '</ol></div>';
-  if (r.dev) html += devPanel(r, myTurn);
+  html += '</div>';
   const typing = app.querySelector('#joinForm input');   // 入力途中の名前を消さない
   const typed = typing ? typing.value : null;
   app.innerHTML = html;
@@ -598,6 +670,11 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- 操作 ----------
 app.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-view]');
+  if (tab && tab.tagName === 'BUTTON') {
+    view = tab.dataset.view;
+    return render();
+  }
   const preset = e.target.closest('[data-preset]');
   if (preset) {
     devDice = DEV_PRESETS[preset.dataset.preset].slice();

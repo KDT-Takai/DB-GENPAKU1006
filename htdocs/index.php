@@ -1,4 +1,3 @@
 <?php
-// トップにアクセスされたらメニューへ
-header('Location: menu.php');
-exit;
+header('Location: yacht.php');
+

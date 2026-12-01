@@ -135,15 +135,18 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
     $me   = $s['turn'];
     $name = $s['players'][$me]['name'];
 
-    // 開発者モード：出目を好きな数字にする（まだ振っていなければ1投目として扱う）
+    // 開発者モード：指定した目が出たことにして1回振る（振れる回数を1回使う）
     if ($action === 'dev_dice') {
+        if ($s['rolls'] >= YACHT_MAX_ROLLS) {
+            return 'もう振れません。役を選んでください';
+        }
         $dice = array_map('intval', (array)($_POST['dice'] ?? []));
         if (count($dice) !== 5 || min($dice) < 1 || max($dice) > 6) {
             return '出目は1〜6を5つ指定してください';
         }
         $s['dice']  = $dice;
         $s['held']  = [false, false, false, false, false];
-        $s['rolls'] = max(1, $s['rolls']);
+        $s['rolls']++;
         return null;
     }
 

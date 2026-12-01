@@ -563,6 +563,7 @@ const DEV_PRESETS = {'ヨット': [6, 6, 6, 6, 6], 'B.スト': [2, 3, 4, 5, 6], 
 
 function devPanel(r, myTurn) {
   const canAdd = r.status === 'waiting' && r.me !== null && r.players.length < MAX_PLAYERS;
+  const canRoll = myTurn && r.rolls < MAX_ROLLS;
   const selects = devDice.map((d, i) => `<select data-devdie="${i}">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === d ? ' selected' : ''}>${n}</option>`).join('')}</select>`).join('');
   const presets = Object.keys(DEV_PRESETS).map(k => `<button type="button" class="dev-chip" data-preset="${esc(k)}">${esc(k)}</button>`).join('');
   return `<div class="dev">
@@ -571,11 +572,11 @@ function devPanel(r, myTurn) {
     <div class="dev-sec"><span>1人でテスト</span>
       <button type="button" class="dev-btn" data-act="dev_add" ${canAdd ? '' : 'disabled'}>ダミーを追加</button>
       <small>${r.status === 'waiting' ? 'ダミーの番はこの画面で操作できます' : '追加はゲーム開始前のみ'}</small></div>
-    <div class="dev-sec"><span>出目を指定</span>
+    <div class="dev-sec"><span>次の出目を指定</span>
       <div class="dev-dice">${selects}</div>
       <div class="dev-presets">${presets}</div>
-      <button type="button" class="dev-btn" data-act="dev_dice" ${myTurn ? '' : 'disabled'}>この出目にする</button>
-      <small>${myTurn ? '振り直しの回数は減りません' : '操作できる番のときだけ使えます'}</small></div>
+      <button type="button" class="dev-btn" data-act="dev_dice" ${canRoll ? '' : 'disabled'}>この目で振る</button>
+      <small>${canRoll ? '次に振ったときこの目が出ます（1回分使う・キープは解除）' : myTurn ? 'もう振れません。役を選んでください' : '操作できる番のときだけ使えます'}</small></div>
   </div>`;
 }
 

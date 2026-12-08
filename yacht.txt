@@ -40,125 +40,52 @@ myphp();あるけど多分使ってない　そもそも関数定義してない
 
 ---htdocs\yacht_api.php---
 通信・ゲーム操作を管理するAPI
-画面（yacht.php）から呼ばれ、結果はすべてJSONで返す
-部屋コード（room）と操作の種類（action）を受け取る
-
-・state（GET）
-  画面が1秒ごとに問い合わせる
-  画面が知っているversion（v）と同じなら changed:false だけ返し、変わっていれば部屋の状態を返す
-・join
-  名前を入れて部屋に参加する（ゲーム開始前・最大4人まで）
-  参加した人にトークンを発行し、セッションに保存する（このトークンで本人かどうかを判断する）
-・start / rematch
-  ゲーム開始・再戦。部屋を作った人（ホスト）だけができる。2人以上必要
-  全員の点数表を空にして、1ラウンド目・1人目の番から始める
-・roll
-  サイコロを振る。1ターン最大3回
-  2回目以降は画面から送られたキープ中のサイコロ以外を振り直す
-・score
-  役を選んで点数表に記入する
-  記入したら次の人の番へ。全員が12役を埋めたら終了し、勝者をログに書く
-・dev_on / dev_off / dev_add / dev_dice（開発者モード）
-  dev_on / dev_off ：開発者モードの切り替え
-  dev_add          ：ダミーのプレイヤーを追加（1人でテストするため）
-  dev_dice         ：指定した出目で振ったことにする
-
-操作の前に「参加しているか」「自分の番か」「まだ振れるか」などを確認し、だめならエラーメッセージを返す
-部屋の書き換えは yacht_lib.php の yacht_update() を通して行う
+yacht.phpから呼ばれてJSONで返す
+state：1秒ごとに状態を取りに来る　変わってなければchanged:falseだけ返す
+join：部屋に参加（最大4人）
+start/rematch：ゲーム開始・再戦　ホストだけできる
+roll：サイコロを振る　1ターン3回まで　キープしたやつは振らない
+score：役を選んで記入　全員12役埋まったら終わり
+dev_〇〇：開発者モード用（ダミー追加、出目指定）
 
 ---htdocs\yacht_lib.php---
-ヨットの共通処理をまとめたファイル（yacht.php と yacht_api.php の両方から読み込む）
-
-・定数
-  最大人数4人、最大3回振れる、上段ボーナス（63点以上で+35点）
-  役の一覧（YACHT_CATEGORIES）：1〜6の目、チョイス、フォーダイス、フルハウス、S.ストレート、B.ストレート、ヨットの12種類
-・yacht_db() / yacht_ensure_table()
-  MySQLに接続する。yacht_db と yacht_rooms テーブルがなければ自動で作る
-・yacht_create_room()
-  6文字の部屋コードを作り、作った人を1人目のプレイヤーとして部屋を登録する
-  見間違えやすい I O 0 1 はコードに使わない
-・yacht_load()
-  部屋の状態を読み込む
-・yacht_update()
-  トランザクションと行ロック（FOR UPDATE）を使って部屋の状態を書き換える
-  同時に操作されても状態がおかしくならないようにしている。更新のたびに version を+1
-  ログは最新8件だけ残す
-・yacht_score()
-  出目と役から点数を計算する
-・yacht_totals()
-  上段合計・ボーナス・総合計を計算する
-・yacht_dev() / yacht_controls()
-  開発者モードかどうか、このブラウザが操作できるプレイヤー（自分＋ダミー）を調べる
-・yacht_public()
-  画面に返す形に整える（他の人のトークンは返さない）
+共通の関数とか定数をまとめたやつ
+DB接続、部屋作成、点数計算、合計の計算など
+テーブルがなければここで勝手に作る
+同時に操作されてもおかしくならないようにFOR UPDATEでロックしてから書き換えてる
 
 ---htdocs\yacht.php---
-ヨットの画面（HTML・CSS・JavaScriptを1ファイルにまとめている）
-
-・yacht.php
-  トップ画面。「部屋を作る」と「部屋コードで入る」がある
-・yacht.php?room=部屋コード
-  対戦画面。このURLを相手に送ると同じ部屋で遊べる
-  ・待機中：参加フォーム、ホストには「ゲーム開始」ボタン
-  ・ゲーム中：サイコロ、残り回数、振るボタン、点数表
-    サイコロをクリックでキープ、点数表の数字をクリックで記入
-    点数表には選んだときの点数が先に表示される
-  ・終了後：勝者の表示、ホストには「もう一度対戦」ボタン
-  ・ルール画面（役の説明と例）
-  ・スマホではサイコロと点数表をタブで切り替える
-・JavaScript
-  1秒ごとに yacht_api.php に state を問い合わせて画面を更新する（ポーリング）
-  操作したときは POST で yacht_api.php に送る
-  振ったときはサイコロが転がる演出をする
-・開発者モード
-  URLに ?dev=1 を付けるか、画面で D→E→V とキーを押すと ON（?dev=0 で OFF）
-  ダミーの追加、出目の指定ができる。自分のブラウザだけで、相手には見えない
-
----mysql\Dockerfile---
-MySQL 8.0 のコンテナ
-日本語（ja_JP.UTF-8）と日本時間（Asia/Tokyo）の設定をしている
-
----php\Dockerfile---
-PHP 8.2 + Apache のコンテナ
-pdo_mysql など必要な拡張機能と、mysqlクライアント、vimを入れている
-日本語・日本時間の設定もしている
-
----php\php.ini---
-エラーをすべて画面に表示し、ログにも残す設定（開発用）
-
----php\php_apache2.conf---
-Apacheの設定。htdocs（/var/www/html）を公開フォルダにして、ログの出力先を決めている
+画面本体　HTML・CSS・JSが全部入ってる
+?roomなし→部屋を作る／コードで入る画面
+?room=部屋コード→対戦画面　このURLを相手に送れば一緒に遊べる
+?dev=1かD→E→Vキーで開発者モード
 
 ---sql\yacht.sql---
-ヨット用のデータベース（yacht_db）とテーブル（yacht_rooms）を作るSQL
-yacht.phpを開いたときにも自動で作られるので、手動で流さなくても動く
-実行するとき：mysql -uroot -p < /root/sql/yacht.sql
+yacht_dbとyacht_roomsテーブルを作るSQL
+yacht.php開けば自動で作られるので流さなくても大丈夫
+ゲームの状態はstateにJSONで全部入れてる　versionは更新ごとに+1
 
-yacht_rooms テーブル
-  code       ：部屋コード（6文字）
-  state      ：ゲームの状態（プレイヤー・出目・点数表・ログなど）をJSONでまとめて保存
-  version    ：更新のたびに+1。画面はこれを見て変化があったか判断する
-  created_at ：作成日時
-  updated_at ：更新日時
+---mysql\Dockerfile---
+MySQL8.0　日本語と日本時間の設定
+
+---php\Dockerfile---
+PHP8.2+Apache　pdo_mysqlとか入れてる
+
+---php\php.ini---
+エラーを画面に出す設定
+
+---php\php_apache2.conf---
+Apacheの設定　ログの出力先とか
 
 ---storage\sample.txt---
-Webサーバーのアクセスログのサンプル。ヨットでは使っていない
-（workingコンテナの /storage から見える）
+アクセスログのサンプル　ヨットでは使ってない
 
 ---working\Dockerfile---
-作業用のUbuntuコンテナ。vimだけ入っている。ヨットでは使っていない
+作業用のubuntu　ヨットでは使ってない
 
 ---docker-compose.yml---
-3つのコンテナ（working・mysql・php）をまとめて起動する設定
-  php   ：http://localhost（80番ポート）で公開。htdocsを /var/www/html に共有
-  mysql ：rootのパスワードは p@ssword。データは db_data に保存（消えない）
-  working：起動したまま待機するだけ
-
-起動：docker-compose up -d --build
-起動後 http://localhost を開くとヨットの画面になる
+working・mysql・phpの3つを起動する
+docker-compose up -d --build で起動してhttp://localhostを開く
 
 ---memo.txt---
-授業のメモ（docker・MySQLのコマンドなど）。ヨットとは直接関係ない
-
----yacht.txt---
-このファイル。各ファイルの説明
+授業のメモ　ヨットとは関係ない

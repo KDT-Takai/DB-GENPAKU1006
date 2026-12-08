@@ -40,6 +40,7 @@ function reply_state(string $code, ?string $token, int $known = 0): void
 }
 
 if ($action === 'state') {
+    yacht_npc_drive($code);   // NPC の番なら1手進めてから返す
     reply_state($code, $token, (int)($_GET['v'] ?? 0));
 }
 
@@ -99,6 +100,33 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
         return null;
     }
 
+    // NPC（コンピューター）の追加・削除。ホストがゲーム開始前にできる
+    if ($action === 'npc_add' || $action === 'npc_remove') {
+        if ($me !== 0) {
+            return 'NPC を入れられるのはホストだけです';
+        }
+        if ($s['status'] !== 'waiting') {
+            return 'NPC はゲーム開始前に入れてください';
+        }
+        if ($action === 'npc_add') {
+            if (count($s['players']) >= YACHT_MAX_PLAYERS) {
+                return '満員です（最大' . YACHT_MAX_PLAYERS . '人）';
+            }
+            $n = count(array_filter($s['players'], fn($p) => !empty($p['npc']))) + 1;
+            $s['players'][] = yacht_new_player('NPC' . $n, true);
+            $s['log'][]     = 'NPC' . $n . ' が参加しました';
+            return null;
+        }
+        foreach (array_reverse(array_keys($s['players'])) as $i) {
+            if (!empty($s['players'][$i]['npc'])) {
+                $s['log'][] = $s['players'][$i]['name'] . ' が抜けました';
+                array_splice($s['players'], $i, 1);
+                return null;
+            }
+        }
+        return 'NPC がいません';
+    }
+
     if ($action === 'start' || $action === 'rematch') {
         if ($me !== 0) {
             return '開始できるのは部屋を作った人だけです';
@@ -132,8 +160,7 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
     if (!in_array($s['turn'], yacht_controls($s, $token, $code), true)) {
         return 'あなたの番ではありません';
     }
-    $me   = $s['turn'];
-    $name = $s['players'][$me]['name'];
+    $me = $s['turn'];
 
     // 開発者モード：指定した目が出たことにして1回振る（振れる回数を1回使う）
     if ($action === 'dev_dice') {
@@ -164,14 +191,7 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
                 }
             }
         }
-        foreach ($s['dice'] as $i => &$d) {
-            if (!$held[$i]) {
-                $d = random_int(1, 6);
-            }
-        }
-        unset($d);
-        $s['held'] = $held;
-        $s['rolls']++;
+        yacht_do_roll($s, $held);
         return null;
     }
 
@@ -186,24 +206,7 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
         if ($s['players'][$me]['scores'][$cat] !== null) {
             return 'その役はもう使っています';
         }
-        $point = yacht_score($cat, $s['dice']);
-        $s['players'][$me]['scores'][$cat] = $point;
-        $s['log'][] = $name . '：' . YACHT_CATEGORIES[$cat][0] . ' に ' . $point . ' 点';
-
-        // 次の人へ。全員が12役を埋めたら終了
-        $s['rolls'] = 0;
-        $s['held']  = [false, false, false, false, false];
-        $s['turn']  = ($me + 1) % count($s['players']);
-        if ($s['turn'] === 0) {
-            $s['round']++;
-        }
-        if ($s['round'] > count(YACHT_CATEGORIES)) {
-            $s['status'] = 'finished';
-            $best = max(array_map(fn($p) => yacht_totals($p['scores'])[2], $s['players']));
-            $winners = array_map(fn($p) => $p['name'],
-                array_filter($s['players'], fn($p) => yacht_totals($p['scores'])[2] === $best));
-            $s['log'][] = '🏆 ' . implode('・', $winners) . ' の勝ち！（' . $best . '点）';
-        }
+        yacht_do_score($s, $cat);
         return null;
     }
 

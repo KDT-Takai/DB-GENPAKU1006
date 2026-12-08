@@ -539,7 +539,7 @@ function render() {
   r.players.forEach((p, i) => {
     const now = r.status === 'playing' && r.turn === i;
     html += `<div class="pl${now ? ' now' : ''}" style="--c:var(--p${i})">
-      <div class="n">${esc(p.name)}${i === r.me ? ' <span class="tag">あなた</span>' : r.controls.includes(i) ? ' <span class="tag">DEV操作</span>' : ''}${i === 0 ? ' <span class="tag">ホスト</span>' : ''}</div>
+      <div class="n">${esc(p.name)}${i === r.me ? ' <span class="tag">あなた</span>' : p.npc ? ' <span class="tag">NPC</span>' : r.controls.includes(i) ? ' <span class="tag">DEV操作</span>' : ''}${i === 0 ? ' <span class="tag">ホスト</span>' : ''}</div>
       <div class="t">${p.total}<small>点</small></div></div>`;
   });
   html += '</div>';
@@ -557,7 +557,11 @@ function render() {
       }
     } else if (r.host) {
       html += `<p class="turn-msg">乗組員を待っています</p>
-        <p class="muted" style="margin:0">上のリンクを相手に送ってください</p>
+        <p class="muted" style="margin:0">上のリンクを相手に送るか、NPC を入れてください</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn ghost" data-act="npc_add" ${r.players.length >= MAX_PLAYERS ? 'disabled' : ''}>NPCを追加</button>
+          <button class="btn ghost" data-act="npc_remove" ${r.players.some(p => p.npc) ? '' : 'disabled'}>NPCを外す</button>
+        </div>
         <button class="btn big" data-act="start" ${r.players.length < 2 ? 'disabled' : ''}>ゲーム開始</button>`;
     } else {
       html += `<p class="turn-msg">ホストの開始を待っています…</p>`;
@@ -577,7 +581,7 @@ function render() {
     const left = MAX_ROLLS - r.rolls;
     const canHold = myTurn && r.rolls > 0 && left > 0;
     html += '<div class="board">';
-    html += `<p class="turn-msg"><span class="round">ROUND ${r.round} / 12</span>${myTurn ? (r.turn === r.me ? 'あなたの番です' : esc(cur.name) + ' の番（あなたが操作）') : esc(cur.name) + ' の番'}${r.me === null ? '（観戦中）' : ''}</p>`;
+    html += `<p class="turn-msg"><span class="round">ROUND ${r.round} / 12</span>${myTurn ? (r.turn === r.me ? 'あなたの番です' : esc(cur.name) + ' の番（あなたが操作）') : esc(cur.name) + (cur.npc ? ' の番（考え中…）' : ' の番')}${r.me === null ? '（観戦中）' : ''}</p>`;
     html += '<div class="dice">' + r.dice.map((d, i) => dieHtml(d, i, {
       blank: r.rolls === 0, held: r.rolls > 0 && (myTurn ? held[i] : r.held[i]), can: canHold, roll: rolling && !(myTurn ? held[i] : r.held[i]),
     })).join('') + '</div>';

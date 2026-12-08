@@ -21,6 +21,7 @@ const YACHT_MAX_PLAYERS = 4;
 const YACHT_MAX_ROLLS   = 3;
 const YACHT_BONUS_LINE  = 63;   // 上段の合計がこれ以上でボーナス
 const YACHT_BONUS       = 35;
+const YACHT_NPC_WAIT    = 0.8;  // NPC が次の操作をするまでの秒数
 
 // 役：キー => [表示名, 説明]
 const YACHT_CATEGORIES = [
@@ -84,11 +85,12 @@ function yacht_clean_name(string $name): string
     return mb_substr($name, 0, 12);
 }
 
-function yacht_new_player(string $name): array
+function yacht_new_player(string $name, bool $npc = false): array
 {
     return [
         'token'  => bin2hex(random_bytes(16)),
         'name'   => $name,
+        'npc'    => $npc,
         'scores' => array_fill_keys(array_keys(YACHT_CATEGORIES), null),
     ];
 }
@@ -155,6 +157,7 @@ function yacht_update(string $code, callable $fn): ?string
             return $error;
         }
         $state['log'] = array_slice($state['log'], -8);
+        $state['ts']  = microtime(true);   // 最後に更新した時刻（NPC の待ち時間に使う）
         $stmt = $pdo->prepare('UPDATE yacht_rooms SET state = :state, version = version + 1 WHERE code = :code');
         $stmt->execute([':state' => json_encode($state, JSON_UNESCAPED_UNICODE), ':code' => $code]);
         $pdo->commit();
@@ -252,7 +255,7 @@ function yacht_public(array $state, int $version, ?int $me, array $controls = []
     $players = [];
     foreach ($state['players'] as $p) {
         [$upper, $bonus, $total] = yacht_totals($p['scores']);
-        $players[] = ['name' => $p['name'], 'scores' => $p['scores'], 'upper' => $upper, 'bonus' => $bonus, 'total' => $total];
+        $players[] = ['name' => $p['name'], 'npc' => !empty($p['npc']), 'scores' => $p['scores'], 'upper' => $upper, 'bonus' => $bonus, 'total' => $total];
     }
     return [
         'version' => $version,
@@ -269,4 +272,159 @@ function yacht_public(array $state, int $version, ?int $me, array $controls = []
         'controls' => $controls,
         'dev'      => yacht_dev(),
     ];
+}
+
+// ---------- 振る・記入（人も NPC も同じ処理を通す） ----------
+
+// キープ（$held）以外のサイコロを振る
+function yacht_do_roll(array &$s, array $held): void
+{
+    foreach ($s['dice'] as $i => &$d) {
+        if (!$held[$i]) {
+            $d = random_int(1, 6);
+        }
+    }
+    unset($d);
+    $s['held'] = $held;
+    $s['rolls']++;
+}
+
+// 今の番の人が役 $cat に記入し、次の人へ回す。全員が12役を埋めたら終了
+function yacht_do_score(array &$s, string $cat): void
+{
+    $me    = $s['turn'];
+    $point = yacht_score($cat, $s['dice']);
+    $s['players'][$me]['scores'][$cat] = $point;
+    $s['log'][] = $s['players'][$me]['name'] . '：' . YACHT_CATEGORIES[$cat][0] . ' に ' . $point . ' 点';
+
+    $s['rolls'] = 0;
+    $s['held']  = [false, false, false, false, false];
+    $s['turn']  = ($me + 1) % count($s['players']);
+    if ($s['turn'] === 0) {
+        $s['round']++;
+    }
+    if ($s['round'] > count(YACHT_CATEGORIES)) {
+        $s['status'] = 'finished';
+        $best = max(array_map(fn($p) => yacht_totals($p['scores'])[2], $s['players']));
+        $winners = array_map(fn($p) => $p['name'],
+            array_filter($s['players'], fn($p) => yacht_totals($p['scores'])[2] === $best));
+        $s['log'][] = '🏆 ' . implode('・', $winners) . ' の勝ち！（' . $best . '点）';
+    }
+}
+
+// ---------- NPC ----------
+
+function yacht_npc_turn(array $s): bool
+{
+    return $s['status'] === 'playing' && !empty($s['players'][$s['turn']]['npc']);
+}
+
+// 役の「使う価値」。点数からその役の目安の点を引いたもの（上段は3個そろって0）
+function yacht_npc_value(string $cat, array $dice): float
+{
+    $base = ['choice' => 22, 'fourkind' => 10, 'fullhouse' => 10, 'sstraight' => 8, 'lstraight' => 10, 'yacht' => 10];
+    $i = array_search($cat, YACHT_UPPER, true);
+    return yacht_score($cat, $dice) - ($i !== false ? ($i + 1) * 3 : $base[$cat]);
+}
+
+// 空いている役のうち、いちばん価値が高いもの
+function yacht_npc_pick(array $dice, array $scores): string
+{
+    $best = null;
+    $bestValue = -INF;
+    foreach ($scores as $cat => $v) {
+        if ($v === null && ($value = yacht_npc_value($cat, $dice)) > $bestValue) {
+            [$best, $bestValue] = [$cat, $value];
+        }
+    }
+    return $best;
+}
+
+// もう振らずに記入していい出目か（ヨット・ストレート・フルハウスができた）
+function yacht_npc_done(array $dice, array $scores): bool
+{
+    foreach (['yacht', 'lstraight', 'fullhouse'] as $cat) {
+        if ($scores[$cat] === null && yacht_score($cat, $dice) > 0) {
+            return true;
+        }
+    }
+    return $scores['sstraight'] === null && $scores['lstraight'] !== null && yacht_score('sstraight', $dice) > 0;
+}
+
+// どのサイコロを残すか。ストレートを狙えるならつながった目、それ以外は一番多い目を残す
+function yacht_npc_keep(array $dice, array $scores): array
+{
+    $held = [false, false, false, false, false];
+    $keep = function (array $faces) use ($dice, &$held) {
+        foreach ($faces as $f) {
+            foreach ($dice as $i => $d) {
+                if ($d === $f && !$held[$i]) {
+                    $held[$i] = true;
+                    break;
+                }
+            }
+        }
+    };
+
+    if ($scores['sstraight'] === null || $scores['lstraight'] === null) {
+        foreach ([[2, 3, 4, 5], [1, 2, 3, 4], [3, 4, 5, 6]] as $run) {
+            if (count(array_intersect($run, $dice)) === 4) {
+                $keep($run);
+                return $held;
+            }
+        }
+    }
+
+    $counts = array_count_values($dice);
+    krsort($counts);    // 同じ数なら大きい目を優先
+    arsort($counts);
+    $face = array_key_first($counts);
+    if ($counts[$face] >= 2) {
+        $keep(array_fill(0, $counts[$face], $face));
+        // フルハウスが空いていて、もう1組ペアがあればそれも残す
+        if ($scores['fullhouse'] === null && $counts[$face] <= 3) {
+            foreach ($counts as $f => $n) {
+                if ($f !== $face && $n >= 2) {
+                    $keep([$f, $f]);
+                    break;
+                }
+            }
+        }
+    }
+    return $held;
+}
+
+// NPC の操作を1つ進める（振る or 記入）
+function yacht_npc_step(array &$s): void
+{
+    $scores = $s['players'][$s['turn']]['scores'];
+    if ($s['rolls'] === 0) {
+        yacht_do_roll($s, [false, false, false, false, false]);
+        return;
+    }
+    if ($s['rolls'] < YACHT_MAX_ROLLS && !yacht_npc_done($s['dice'], $scores)) {
+        $held = yacht_npc_keep($s['dice'], $scores);
+        if (in_array(false, $held, true)) {
+            yacht_do_roll($s, $held);
+            return;
+        }
+    }
+    yacht_do_score($s, yacht_npc_pick($s['dice'], $scores));
+}
+
+// NPC の番で、前の操作から少し時間がたっていれば1手進める（画面の state 問い合わせから呼ぶ）
+function yacht_npc_drive(string $code): void
+{
+    $ready = fn(array $s) => yacht_npc_turn($s) && microtime(true) - ($s['ts'] ?? 0) >= YACHT_NPC_WAIT;
+    $room  = yacht_load($code);
+    if ($room === null || !$ready($room[0])) {
+        return;
+    }
+    yacht_update($code, function (array &$s) use ($ready) {
+        if (!$ready($s)) {
+            return '';   // ほかのリクエストが先に進めた
+        }
+        yacht_npc_step($s);
+        return null;
+    });
 }

@@ -30,7 +30,7 @@ DB-GENPAKU1006
 | 
 |-docker-compose.yml
 |-memo.txt
-|-yacht.txt
+|-yacht.md
 
 ---htdocs\index.php---
 yacht.phpに自動的に転送する処理
@@ -88,4 +88,4 @@ working・mysql・phpの3つを起動する
 docker-compose up -d --build で起動してhttp://localhostを開く
 
 ---memo.txt---
-授業のメモ　ヨットとは関係ない
+授業のメモ

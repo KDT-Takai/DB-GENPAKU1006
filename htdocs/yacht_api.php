@@ -144,12 +144,13 @@ $error = yacht_update($code, function (array &$s) use ($action, &$token, $code) 
             $p['scores'] = array_fill_keys(array_keys(YACHT_CATEGORIES), null);
         }
         unset($p);
-        $s['status'] = 'playing';
-        $s['turn']   = 0;
-        $s['round']  = 1;
-        $s['rolls']  = 0;
-        $s['held']   = [false, false, false, false, false];
-        $s['log'][]  = $action === 'start' ? 'ゲーム開始！' : 'もう一度対戦！';
+        $s['status']    = 'playing';
+        $s['result_id'] = null;
+        $s['turn']      = 0;
+        $s['round']     = 1;
+        $s['rolls']     = 0;
+        $s['held']      = [false, false, false, false, false];
+        $s['log'][]     = $action === 'start' ? 'ゲーム開始！' : 'もう一度対戦！';
         return null;
     }
 

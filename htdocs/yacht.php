@@ -72,61 +72,8 @@ if ($room !== '') {
 <title>ヨット<?= $room !== '' ? ' #' . h($room) : '' ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="yacht_base.css">
 <style>
-/* 夜の港：紺の海・真鍮の金具・チーク材のトレイ・象牙色のサイコロと航海日誌 */
-:root {
-  --sea-0: #071a2e; --sea-1: #0c2a47; --sea-2: #164068; --foam: #dfe9f0;
-  --brass: #c9a24a; --brass-hi: #f0d68c; --brass-lo: #8a6a24;
-  --ivory: #fbf6ea; --ivory-2: #f2ead7; --ink: #15263b; --muted: #6c7a8b; --line: #d8ccb2;
-  --teak-hi: #9a5f34; --teak-lo: #5a3218; --felt: #0f4a4c; --felt-lo: #08302f;
-  --red: #c8413a; --teal: #1f8a78;
-  --p0: #c8413a; --p1: #2f6fb5; --p2: #e0b23a; --p3: #2e8b6e;   /* 信号旗の色 */
-  --serif: "Shippori Mincho B1", "Yu Mincho", serif;
-  --sans: "Zen Kaku Gothic New", system-ui, sans-serif;
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; color: var(--foam); font: 500 15px/1.6 var(--sans);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24' viewBox='0 0 160 24'%3E%3Cpath d='M0 12 Q20 2 40 12 T80 12 T120 12 T160 12' fill='none' stroke='%23ffffff' stroke-opacity='.035' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 160px 24px,
-    radial-gradient(120% 60% at 50% 0%, var(--sea-2) 0%, transparent 70%),
-    linear-gradient(180deg, var(--sea-1) 0%, var(--sea-0) 100%);
-  background-attachment: fixed; background-color: var(--sea-0); }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 12px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-
-/* タイトル */
-.brand { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
-.brand .logo { display: flex; align-items: center; gap: 10px; }
-.brand svg { flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
-h1 { margin: 0; font: 900 30px/1 "Cinzel", var(--serif); letter-spacing: .14em;
-  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.brand p { margin: 3px 0 0; font: 600 11px var(--serif); color: #a9bccd; letter-spacing: .2em; }
-.rope { height: 4px; border-radius: 2px; opacity: .6;
-  background: repeating-linear-gradient(-45deg, var(--brass) 0 5px, var(--brass-lo) 5px 10px); }
-
-/* 紙のパネル（航海日誌） */
-.card { background: linear-gradient(180deg, var(--ivory), var(--ivory-2)); color: var(--ink); border-radius: 14px; padding: 16px 18px;
-  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 30px rgba(0,0,0,.35); border: 1px solid #e4d8bd; }
-.card h2 { margin: 0 0 8px; font: 800 19px var(--serif); color: var(--ink); display: flex; align-items: center; gap: 10px; }
-.card h2::before { content: ""; width: 8px; height: 8px; border: 2px solid var(--brass); transform: rotate(45deg); }
-.muted { color: var(--muted); }
-
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--brass-lo); border-radius: 999px;
-  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, #b08a35); color: #2a1d05;
-  font: 700 15px var(--sans); padding: 10px 22px; cursor: pointer; text-decoration: none; letter-spacing: .05em;
-  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 4px 0 var(--brass-lo), 0 8px 16px rgba(0,0,0,.3); transition: transform .08s, box-shadow .08s; }
-.btn:hover:not(:disabled) { filter: brightness(1.06); }
-.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 1px 0 var(--brass-lo), 0 3px 8px rgba(0,0,0,.3); }
-.btn:disabled { background: #cfc6b2; color: #7d7563; border-color: #b5ab95; box-shadow: none; cursor: default; }
-.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; }
-.btn.ghost:hover { background: rgba(21,38,59,.06); }
-.btn.big { font-size: 18px; padding: 13px 34px; }
-input[type=text] { font: 700 16px var(--sans); border: 1.5px solid #cbbd9c; border-radius: 10px; padding: 10px 12px; background: #fffdf7; color: var(--ink); min-width: 0; }
-input[type=text]:focus { outline: 2px solid var(--brass); outline-offset: 1px; border-color: var(--brass); }
-.lobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.row input[type=text] { flex: 1 1 160px; }
-.error { background: #fbe3df; color: #7a1d16; border-left: 4px solid var(--red); border-radius: 8px; padding: 10px 14px; font-weight: 700; margin: 0; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 
 /* 招待リンク */
 .share { flex: 1 1 380px; display: flex; align-items: center; gap: 8px; min-width: 0; background: rgba(7,26,46,.55);
@@ -269,8 +216,6 @@ dialog.rules::backdrop { background: rgba(3,10,20,.72); }
 .mini.f1 span { width: 7px; height: 7px; background: var(--red); }
 .tips { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .tips li::marker { color: var(--brass); }
-.help { margin-left: auto; align-self: center; background: transparent; cursor: pointer; font-family: var(--sans); color: var(--brass-hi); border: 1px solid var(--brass); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.help:hover { background: rgba(201,162,74,.12); }
 
 /* 開発者モードのパネル */
 .dev { padding: 10px 12px;
@@ -334,6 +279,7 @@ dialog.rules::backdrop { background: rgba(3,10,20,.72); }
       <button class="btn ghost" id="copy" type="button">リンクをコピー</button>
     </div>
 <?php endif; ?>
+    <a class="help" href="yacht_ranking.php">🏆 ランキング</a>
     <button class="help" type="button" onclick="document.getElementById('rules').showModal()">？ ルール</button>
   </header>
   <div class="rope" aria-hidden="true"></div>
@@ -573,7 +519,10 @@ function render() {
     const best = Math.max(...r.players.map(p => p.total));
     const winners = r.players.filter(p => p.total === best).map(p => esc(p.name)).join('・');
     html += `<div class="card result"><div class="big">🏆 ${winners} の勝ち！</div><p style="margin:4px 0 10px">${best} 点</p>
-      ${r.host ? '<button class="btn ghost" data-act="rematch">もう一度対戦</button>' : '<p class="muted" style="margin:0">ホストが再戦を始めると次のゲームになります</p>'}</div>`;
+      <div class="row" style="justify-content:center">
+        ${r.result_id ? `<a class="btn ghost" href="yacht_result.php?id=${r.result_id}" target="_blank">リザルトを見る</a>` : ''}
+        ${r.host ? '<button class="btn ghost" data-act="rematch">もう一度対戦</button>' : '<span class="muted">ホストが再戦を始めると次のゲームになります</span>'}
+      </div></div>`;
   }
 
   if (r.status === 'playing') {

@@ -56,16 +56,59 @@ function yacht_db(): PDO
     return $pdo;
 }
 
+// テーブル（中身は sql/yacht.sql と同じ）
+const YACHT_TABLES = [
+    <<<'SQL'
+    CREATE TABLE IF NOT EXISTS yacht_rooms (
+        code       CHAR(6)  NOT NULL PRIMARY KEY                COMMENT '部屋コード（URLの ?room=）',
+        state      JSON     NOT NULL                            COMMENT 'ゲームの状態',
+        version    INT      NOT NULL DEFAULT 1                  COMMENT '更新のたびに+1。画面はこれで変化を検知する',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) DEFAULT CHARSET = utf8mb4 COMMENT = '対戦部屋'
+    SQL,
+    <<<'SQL'
+    CREATE TABLE IF NOT EXISTS yacht_results (
+        id           INT      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        room_code    CHAR(6)  NOT NULL                          COMMENT 'どの部屋の対戦か',
+        player_count TINYINT  NOT NULL                          COMMENT '参加人数（NPC含む）',
+        finished_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '終わった日時',
+        INDEX (finished_at),
+        FOREIGN KEY (room_code) REFERENCES yacht_rooms (code)
+    ) DEFAULT CHARSET = utf8mb4 COMMENT = '対戦結果'
+    SQL,
+    <<<'SQL'
+    CREATE TABLE IF NOT EXISTS yacht_result_players (
+        id          INT         NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        result_id   INT         NOT NULL                        COMMENT 'yacht_results.id',
+        seat        TINYINT     NOT NULL                        COMMENT '手番の順（0から）',
+        name        VARCHAR(12) NOT NULL                        COMMENT 'プレイヤー名',
+        is_npc      TINYINT(1)  NOT NULL DEFAULT 0              COMMENT '1ならNPC',
+        place       TINYINT     NOT NULL                        COMMENT '順位（同点は同じ順位）',
+        total       INT         NOT NULL                        COMMENT '合計点（ボーナス込み）',
+        upper_total INT         NOT NULL                        COMMENT '上段（1〜6の目）の合計',
+        bonus       INT         NOT NULL                        COMMENT '上段ボーナス（0 か 35）',
+        ones        INT NOT NULL, twos INT NOT NULL, threes INT NOT NULL,
+        fours       INT NOT NULL, fives INT NOT NULL, sixes INT NOT NULL,
+        choice      INT NOT NULL, fourkind INT NOT NULL, fullhouse INT NOT NULL,
+        sstraight   INT NOT NULL, lstraight INT NOT NULL, yacht INT NOT NULL,
+        INDEX (total),
+        INDEX (name),
+        FOREIGN KEY (result_id) REFERENCES yacht_results (id) ON DELETE CASCADE
+    ) DEFAULT CHARSET = utf8mb4 COMMENT = '対戦結果（プレイヤーごと）'
+    SQL,
+];
+
 // テーブルがなければ作る
 function yacht_ensure_table(): void
 {
-    yacht_db()->exec('CREATE TABLE IF NOT EXISTS yacht_rooms (
-        code       CHAR(6)  NOT NULL PRIMARY KEY,
-        state      JSON     NOT NULL,
-        version    INT      NOT NULL DEFAULT 1,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) DEFAULT CHARSET = utf8mb4');
+    static $done = false;
+    if (!$done) {
+        foreach (YACHT_TABLES as $sql) {
+            yacht_db()->exec($sql);
+        }
+        $done = true;
+    }
 }
 
 function yacht_valid_code(string $code): bool
@@ -155,6 +198,10 @@ function yacht_update(string $code, callable $fn): ?string
         if (is_string($error)) {
             $pdo->rollBack();
             return $error;
+        }
+        // 終わった瞬間に結果を保存する（同じトランザクションなので二重に保存されない）
+        if ($state['status'] === 'finished' && empty($state['result_id'])) {
+            $state['result_id'] = yacht_save_result($code, $state);
         }
         $state['log'] = array_slice($state['log'], -8);
         $state['ts']  = microtime(true);   // 最後に更新した時刻（NPC の待ち時間に使う）
@@ -271,6 +318,7 @@ function yacht_public(array $state, int $version, ?int $me, array $controls = []
         'host'     => $me === 0,
         'controls' => $controls,
         'dev'      => yacht_dev(),
+        'result_id' => $state['result_id'] ?? null,
     ];
 }
 
@@ -427,4 +475,33 @@ function yacht_npc_drive(string $code): void
         yacht_npc_step($s);
         return null;
     });
+}
+
+// ---------- 結果・ランキング ----------
+
+// 終わった対戦を yacht_results / yacht_result_players に保存して、結果の id を返す
+function yacht_save_result(string $code, array $s): int
+{
+    $pdo = yacht_db();
+    $pdo->prepare('INSERT INTO yacht_results (room_code, player_count) VALUES (:code, :n)')
+        ->execute([':code' => $code, ':n' => count($s['players'])]);
+    $resultId = (int)$pdo->lastInsertId();
+
+    $totals = array_map(fn($p) => yacht_totals($p['scores']), $s['players']);
+    $cats   = array_keys(YACHT_CATEGORIES);
+    $stmt   = $pdo->prepare('INSERT INTO yacht_result_players
+        (result_id, seat, name, is_npc, place, total, upper_total, bonus, ' . implode(', ', $cats) . ')
+        VALUES (:result_id, :seat, :name, :is_npc, :place, :total, :upper, :bonus, :' . implode(', :', $cats) . ')');
+    foreach ($s['players'] as $i => $p) {
+        [$upper, $bonus, $total] = $totals[$i];
+        // 自分より点が高い人の数 + 1 が順位（同点は同じ順位）
+        $place  = 1 + count(array_filter($totals, fn($t) => $t[2] > $total));
+        $params = [':result_id' => $resultId, ':seat' => $i, ':name' => $p['name'], ':is_npc' => (int)!empty($p['npc']),
+                   ':place' => $place, ':total' => $total, ':upper' => $upper, ':bonus' => $bonus];
+        foreach ($cats as $cat) {
+            $params[':' . $cat] = (int)$p['scores'][$cat];
+        }
+        $stmt->execute($params);
+    }
+    return $resultId;
 }
